@@ -1,0 +1,28 @@
+# Core UI
+gradio>=4.36.0
+
+# Video download
+yt-dlp>=2024.5.0
+
+# Video / image processing
+opencv-python-headless>=4.9.0
+numpy>=1.26.0
+Pillow>=10.3.0
+
+# Data handling / export
+pandas>=2.2.0
+
+# System stats for the Processing panel
+psutil>=5.9.8
+
+# --- OCR backends ---
+# Primary (per PRD). Heavy install (~500MB incl. paddlepaddle); CPU wheel by default.
+paddlepaddle>=2.6.0
+paddleocr>=2.7.3
+
+# Lightweight fallback if PaddleOCR fails to install/init (e.g. unsupported platform).
+# Uncomment if you want it available without relying on the automatic fallback path:
+# easyocr>=1.7.1
+
+# Fallback #2 (requires the `tesseract-ocr` system package too, see install.sh):
+# pytesseract>=0.3.10

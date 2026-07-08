@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+downloads/*
+!downloads/.gitkeep
+output/*
+!output/.gitkeep
+cache/*
+!cache/.gitkeep
+logs/*
+!logs/.gitkeep
+models/*
+!models/.gitkeep
