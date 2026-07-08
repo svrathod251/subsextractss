@@ -75,7 +75,40 @@ panel.
   stylized or overlapping-with-scene-text videos, swapping in a model like
   CRAFT or DBNet at `subtitle_detector.py` is the natural upgrade path.
 
+## "Sign in to confirm you're not a bot"
+
+YouTube frequently blocks downloads from cloud/datacenter IP ranges — this
+includes **Google Cloud Shell**, most VPS providers, and CI runners — even
+though the exact same URL works fine from a home connection. This is a
+YouTube-side check, not a bug in this app, and yt-dlp's own maintainers
+document it here:
+https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp
+
+**Fix: pass cookies from a signed-in browser session.**
+
+1. On a machine where you're signed into YouTube in your browser, export
+   cookies in Netscape format:
+   - Easiest: install a browser extension like **"Get cookies.txt LOCALLY"**
+     (Chrome/Firefox) and export `youtube.com` cookies to a `cookies.txt` file.
+   - Or, if `yt-dlp` is installed locally: run
+     `yt-dlp --cookies-from-browser chrome --cookies cookies.txt <any-youtube-url>`
+     once — this writes `cookies.txt` without needing the extension.
+2. In the app's **Extract** tab, open the "YouTube sign-in / cookies"
+   section under Video Source and upload that `cookies.txt` file.
+3. Click Download again.
+
+If you're running the app **locally** (not Cloud Shell / a remote VM), you
+can instead type your browser name (`chrome`, `firefox`, `edge`, `brave`,
+`safari`) into "Cookies from browser" and skip the file export — yt-dlp will
+read the cookies directly from your browser's local cookie store. This does
+**not** work on Cloud Shell/remote environments since your browser isn't
+running there.
+
+Treat your exported `cookies.txt` like a password — anyone with it can act
+as your logged-in YouTube session. Don't commit it to git or share it.
+
 ## Performance notes
+
 
 Sampling FPS is the main lever for speed: OCR-ing every frame of a 25-30fps
 video is rarely necessary since subtitles hold for whole seconds at a time.

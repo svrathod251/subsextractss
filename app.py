@@ -35,7 +35,7 @@ EMPTY_DF = pd.DataFrame(columns=["start", "end", "text"])
 # --------------------------------------------------------------------------- #
 # Video source handlers
 # --------------------------------------------------------------------------- #
-def handle_download(url: str):
+def handle_download(url: str, cookies_file, cookies_from_browser: str):
     """Generator version: downloads run in a background thread while this
     yields periodic status updates. This keeps the HTTP/websocket connection
     alive during long downloads — a single long blocking call is what causes
@@ -44,6 +44,11 @@ def handle_download(url: str):
     if not url or not url.strip():
         yield None, "Please paste a video URL first.", None
         return
+
+    cookies_path = None
+    if cookies_file:
+        cookies_path = cookies_file if isinstance(cookies_file, str) else cookies_file.name
+    browser = cookies_from_browser.strip().lower() if cookies_from_browser and cookies_from_browser.strip() else None
 
     progress = {"status": "starting", "pct": "", "speed": "", "eta": ""}
     outcome: dict = {}
@@ -59,7 +64,10 @@ def handle_download(url: str):
 
     def worker():
         try:
-            outcome["result"] = downloader.VideoDownloader().download(url.strip(), progress_hook=hook)
+            outcome["result"] = downloader.VideoDownloader().download(
+                url.strip(), progress_hook=hook,
+                cookies_file=cookies_path, cookies_from_browser=browser,
+            )
         except Exception as exc:  # noqa: BLE001 - captured for the generator to inspect
             outcome["error"] = exc
 
@@ -382,6 +390,21 @@ def build_ui() -> gr.Blocks:
                     gr.Markdown("### 1. Video Source")
                     url_box = gr.Textbox(label="YouTube / video URL",
                                           placeholder="https://youtube.com/watch?v=...")
+                    with gr.Accordion("YouTube sign-in / cookies (fixes 'Sign in to confirm you're not a bot')", open=False):
+                        gr.Markdown(
+                            "YouTube often blocks downloads from cloud/datacenter IPs (Cloud Shell, "
+                            "most VPS/cloud VMs) unless you pass cookies from a signed-in browser "
+                            "session. Export cookies with a browser extension like 'Get cookies.txt "
+                            "LOCALLY' (or `yt-dlp --cookies-from-browser chrome --cookies cookies.txt "
+                            "<url>` run once locally) and upload the file here. If you're running "
+                            "this app on your own machine (not a remote/cloud shell), 'Cookies from "
+                            "browser' can read them directly instead."
+                        )
+                        cookies_file_box = gr.File(label="cookies.txt (Netscape format)", file_types=[".txt"])
+                        cookies_browser_box = gr.Textbox(
+                            label="...or cookies from browser (local runs only)",
+                            placeholder="chrome / firefox / edge / brave / safari (leave blank if uploading a file above)",
+                        )
                     download_btn = gr.Button("⬇️ Download")
                     upload_box = gr.File(label="...or upload a local video",
                                          file_types=[".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv", ".ts"])
@@ -440,7 +463,7 @@ def build_ui() -> gr.Blocks:
 
             meta_state = gr.State(None)
 
-            download_btn.click(handle_download, inputs=[url_box],
+            download_btn.click(handle_download, inputs=[url_box, cookies_file_box, cookies_browser_box],
                                 outputs=[filepath_state, source_info, video_preview])
             upload_box.change(handle_upload, inputs=[upload_box],
                                outputs=[filepath_state, source_info, video_preview])

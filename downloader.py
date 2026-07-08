@@ -36,6 +36,8 @@ class DownloadResult:
 
 def _classify_ytdlp_error(err_text: str) -> str:
     text = err_text.lower()
+    if "confirm you" in text and "bot" in text:
+        return "bot_check"
     if "private video" in text:
         return "private_video"
     if "age" in text and "restrict" in text:
@@ -56,7 +58,9 @@ class VideoDownloader:
         self.output_dir = output_dir
         os.makedirs(self.output_dir, exist_ok=True)
 
-    def download(self, url: str, progress_hook=None) -> DownloadResult:
+    def download(self, url: str, progress_hook=None,
+                 cookies_file: Optional[str] = None,
+                 cookies_from_browser: Optional[str] = None) -> DownloadResult:
         try:
             import yt_dlp
         except ImportError as exc:
@@ -80,6 +84,13 @@ class VideoDownloader:
         }
         if progress_hook:
             ydl_opts["progress_hooks"] = [progress_hook]
+        if cookies_file:
+            if not os.path.exists(cookies_file):
+                raise DownloadError(f"Cookies file not found: {cookies_file}", category="invalid_cookies")
+            ydl_opts["cookiefile"] = cookies_file
+        elif cookies_from_browser:
+            # yt-dlp expects a tuple like ("chrome",) or ("firefox", profile, keyring, container)
+            ydl_opts["cookiesfrombrowser"] = (cookies_from_browser,)
 
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -120,5 +131,9 @@ USER_FACING_MESSAGES = {
     "network_error": "A network error interrupted the download. Check your connection and retry.",
     "video_unavailable": "This video is unavailable (removed, region-blocked, or deleted).",
     "missing_dependency": "A required package is missing. See the error for install instructions.",
+    "bot_check": ("YouTube is asking to verify you're not a bot (common on cloud/datacenter IPs "
+                   "like Cloud Shell). Export cookies from a signed-in browser session and provide "
+                   "the cookies.txt file below, or set 'Cookies from browser' if running locally."),
+    "invalid_cookies": "The cookies file path you provided doesn't exist or couldn't be read.",
     "unknown": "The download failed for an unexpected reason. Check the logs for details.",
 }
